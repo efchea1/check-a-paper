@@ -56,6 +56,13 @@ def crossref_status(doi):
     return (paper.get("title") or [""])[0], sorted(notices)
 
 
+def own_text(el):
+    """Text of a paragraph, leaving out any table or figure placed inside it."""
+    if el.tag in ("table-wrap", "fig"):
+        return ""
+    return (el.text or "") + " " + " ".join(own_text(c) + " " + (c.tail or "") for c in el)
+
+
 def read_xml(xml):
     """Turn an open-access article into plain text, without its reference numbers."""
     root = ET.fromstring(xml)
@@ -76,7 +83,7 @@ def read_xml(xml):
         in_table = {id(x) for row in block.iter("tr") for x in row.iter()}
         for el in block.iter():
             if el.tag in ("title", "p") and id(el) not in in_table:
-                parts.append(clean(" ".join(el.itertext())))
+                parts.append(clean(own_text(el)))
             elif el.tag == "tr":
                 parts.append(" | ".join(clean(" ".join(c.itertext())) for c in el))
     return "\n".join(p for p in parts if p)
