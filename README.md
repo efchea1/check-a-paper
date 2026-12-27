@@ -10,6 +10,36 @@ Small Python tools to help anyone check published research for themselves.
 
 **These tools find questions, not fraud.** A person has to look at every result.
 
+## New to Python? Start here
+
+You can run everything in your browser with Google Colab. It is free, but you need a Google account.
+
+1. Go to [colab.new](https://colab.new) to open a blank notebook.
+2. Paste this into the box and press the play button:
+
+   ```
+   !git clone https://github.com/efchea1/check-a-paper
+   %cd check-a-paper
+   !pip install -q -r requirements.txt
+   !python lookup.py
+   ```
+
+   You should see a list of papers about malaria vaccines. That means it works.
+3. To look up your own topic or paper, click the folder icon on the left, open `check-a-paper`, and double-click `lookup.py`. Change the settings at the top and save with Ctrl+S (Cmd+S on a Mac).
+4. Click **+ Code**, paste `!python lookup.py`, and press play.
+
+To run the other tools, use `!python screen_papers.py` or `!python check_images.py` in step 4. Results are saved in the `results` folder on the left. Download what you want to keep, because Colab deletes files when the session ends.
+
+**Using Jupyter on your own computer?** Click the green **Code** button on this page, choose **Download ZIP**, and unzip it. In a notebook, run these with your own folder path:
+
+```
+%cd C:\path\to\check-a-paper-main
+%pip install -q -r requirements.txt
+%run lookup.py
+```
+
+If it says a file is not found, run the `%cd` line again.
+
 ## lookup.py: what it does
 
 1. **Searches for papers** on a topic, using Crossref (any field) and Europe PMC (health and life sciences)
