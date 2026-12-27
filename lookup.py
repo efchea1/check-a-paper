@@ -1,9 +1,10 @@
 """Look up published research using free, official APIs.
 
-Fill in any of the three settings below, then run: python lookup.py
+Fill in any of the settings below, then run: python lookup.py
 Leave a setting as "" to skip that part.
 """
 import time
+from urllib.parse import quote
 
 import requests
 
@@ -11,6 +12,7 @@ import requests
 SEARCH = "malaria vaccine"   # a topic, in any field
 DOI = ""                     # a paper's DOI, such as 10.1000/xyz123
 NCT = ""                     # a trial's number, such as NCT01234567
+RESULTS = 10                 # how many papers to show from each search
 # ----------------------------------------------
 
 
@@ -28,7 +30,7 @@ def get(url, **params):
 def search_health(topic):
     print("\nOpen-access health and life science papers (Europe PMC)")
     data = get("https://www.ebi.ac.uk/europepmc/webservices/rest/search",
-               query=f"({topic}) AND OPEN_ACCESS:y", format="json", pageSize=5)
+               query=f"({topic}) AND OPEN_ACCESS:y", format="json", pageSize=RESULTS)
     papers = data["resultList"]["result"]
     for p in papers:
         print("-", p.get("pubYear"), "|", p.get("title"), "|", p.get("doi", "no DOI"))
@@ -36,29 +38,67 @@ def search_health(topic):
         print("Nothing found.")
 
 
+def clean_doi(doi):
+    """Accept a plain DOI or a full doi.org link."""
+    return doi.strip().split("doi.org/")[-1]
+
+
 def search_all_fields(topic):
     print("\nPapers from any field (Crossref)")
     data = get("https://api.crossref.org/works",
-               **{"query.bibliographic": topic, "filter": "type:journal-article", "rows": 5})
+               **{"query.bibliographic": topic, "filter": "type:journal-article", "rows": RESULTS})
     papers = data["message"]["items"]
     for p in papers:
         year = p.get("issued", {}).get("date-parts", [[None]])[0][0]
         title = (p.get("title") or ["No title"])[0]
-        print("-", year, "|", title, "|", p["DOI"])
+        journal = (p.get("container-title") or ["journal not listed"])[0]
+        print("-", year, "|", title, "|", journal, "|", p["DOI"])
     if not papers:
         print("Nothing found.")
 
 
-def check_updates(doi):
+def show_paper(doi):
+    """Show the basic record, even if the paper is behind a paywall."""
+    print("\nPaper record (Crossref)")
+    doi = clean_doi(doi)
+    paper = get(f"https://api.crossref.org/works/{quote(doi)}")["message"]
+    title = (paper.get("title") or ["No title"])[0]
+    print("Title:    ", title)
+    print("Journal:  ", (paper.get("container-title") or ["not listed"])[0])
+    print("Publisher:", paper.get("publisher", "not listed"))
+    print("Year:     ", paper.get("issued", {}).get("date-parts", [[None]])[0][0])
+    print("Cited by: ", paper.get("is-referenced-by-count", 0), "papers in Crossref")
+    funders = sorted({f["name"] for f in paper.get("funder", [])})
+    print("Funders:  ", ", ".join(funders) or "not listed (check the paper itself)")
+
     print("\nCorrections and retractions (Crossref)")
-    doi = doi.strip().split("doi.org/")[-1]  # also accepts a full doi.org link
-    paper = get(f"https://api.crossref.org/works/{doi}")["message"]
-    print((paper.get("title") or ["No title"])[0])
     updates = {(u.get("label", u["type"]), u["DOI"]) for u in paper.get("updated-by", [])}
     for label, notice in sorted(updates):
         print("-", label, "| https://doi.org/" + notice)
     if not updates:
         print("No updates listed. This does not prove the paper is sound.")
+
+    print("\nMore places to look (open these in your browser)")
+    print("- Journal page:        https://doi.org/" + quote(doi))
+    print("- Other free versions: https://scholar.google.com/scholar?q=" + quote(title))
+    print("- Repository copies:   https://core.ac.uk/search?q=" + quote(title))
+    print("- Comments on PubPeer: https://pubpeer.com/search?q=" + quote(doi))
+
+
+def find_free_copy(doi):
+    """List legal free copies that Europe PMC knows about."""
+    print("\nFree legal copies (Europe PMC, mostly health and life sciences)")
+    data = get("https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+               query=f'DOI:"{clean_doi(doi)}"', format="json", resultType="core")
+    found = set()
+    for p in data["resultList"]["result"]:
+        for link in p.get("fullTextUrlList", {}).get("fullTextUrl", []):
+            if link.get("availability") in ("Open access", "Free") and "doi.org/" not in link["url"]:
+                found.add(link["url"])
+    for url in sorted(found):
+        print("-", url)
+    if not found:
+        print("None found here. Search the title on Google Scholar, email the author, or ask a library.")
 
 
 def show_trial(nct):
@@ -80,7 +120,10 @@ def run(part, value):
     except requests.HTTPError as e:
         code = e.response.status_code
         if code in (400, 404):
-            print("Not found. Check the DOI or trial number.")
+            print("Not found. Check for typos.")
+            if part is show_paper:
+                print("Some DOIs, such as arXiv ones, are not in Crossref.")
+                print("Paste the DOI at https://doi.org to open those.")
         else:
             print(f"The site returned error {code}. Wait a minute and try again.")
     except requests.RequestException:
@@ -92,7 +135,8 @@ if __name__ == "__main__":
         run(search_health, SEARCH)
         run(search_all_fields, SEARCH)
     if DOI:
-        run(check_updates, DOI)
+        run(show_paper, DOI)
+        run(find_free_copy, DOI)
     if NCT:
         run(show_trial, NCT)
     if not (SEARCH or DOI or NCT):
