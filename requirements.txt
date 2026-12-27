@@ -1,0 +1,6 @@
+requests
+pypdf
+scipy
+numpy
+pillow
+opencv-python-headless
