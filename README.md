@@ -97,11 +97,15 @@ It can find copies that were flipped, rotated, resized, cropped or changed in co
 
 ## When you find something
 
-1. Open the paper and check it yourself.
+Anyone has the right to question published research, whoever wrote it or published it. Being careful is what makes people take your question seriously.
+
+1. Open the paper and check it yourself. These tools make mistakes.
 2. Read the figure caption and methods. They may explain it.
-3. Ask someone who works in that field.
-4. Contact the authors, then the journal if needed.
-5. Do not post a list of papers these tools flagged. Many flags will be false alarms.
+3. If you can, ask someone who works in that field.
+4. Ask the authors, and tell the journal if it looks serious.
+5. If it still doesn't add up, you can raise it publicly, for example on [PubPeer](https://pubpeer.com). You don't need the journal's permission. Show your evidence and say what you found, not why you think it happened.
+
+Please don't publish a raw list of flagged papers. Many flags are false alarms, and that can hurt people who did nothing wrong.
 
 ## Limits
 
